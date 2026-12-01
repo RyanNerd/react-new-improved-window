@@ -56,7 +56,7 @@ The `children` contents is what will be rendered into the new popup window. In t
 | `name`     | `String`   | ` `           | The name of the window ([more details on `windowName`](https://developer.mozilla.org/en-US/docs/Web/API/Window/open)). |
 | `title`    | `String`   | ` `           | The title of the new window document. |
 | `features` | `Object`   | `{}`          | The set of window features ([more details on `windowFeatures`](https://developer.mozilla.org/en-US/docs/Web/API/Window/open#Window_features)). |
-| `onUnload` | `Function` | `undefined`   | A function to be triggered before the new window unload. |
+| `onUnload` | `Function` | `undefined`   | A function to be triggered (once) when the new window is closed, either by the user or because the component unmounted. It is not triggered when the new window navigates to another page. |
 | `onBlock`  | `Function` | `undefined`   | A function to be triggered when the new window could not be opened. |
 | `closeWithParent` | `boolean` | `false` | When set to true when the parent window closes so will the popup window. |
 | `center`   | `String`   | `parent`      | Indicate how to center the new window. Valid values are: `parent` or `screen`. `parent` will center the new window according to its _parent_ window. `screen` will center the new window according to the _screen_. |
