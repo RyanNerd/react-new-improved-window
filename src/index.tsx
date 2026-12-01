@@ -31,6 +31,9 @@ interface IProps extends PropsWithChildren<any> {
   closeWithParent?: boolean;
 }
 
+// How often (in milliseconds) to check if the popup window has been closed
+const CLOSED_CHECK_INTERVAL = 50;
+
 /**
  * NewImprovedWindow component
  * @param {IProps} props
@@ -215,12 +218,18 @@ const NewImprovedWindow = (props: IProps) => {
         .join("url(");
     };
 
+    // Has props.onUnload() been fired for this popup window?
+    let isUnloaded = false;
+
     /**
-     * Beforeunload event handler
+     * Fire props.onUnload(), but only once per popup window
      */
-    const handleBeforeunload = () => {
-      if (onUnload) {
-        onUnload();
+    const fireOnUnload = () => {
+      if (!isUnloaded) {
+        isUnloaded = true;
+        if (onUnload) {
+          onUnload();
+        }
       }
     };
 
@@ -240,6 +249,9 @@ const NewImprovedWindow = (props: IProps) => {
     // Create a new popup window
     const win = window.open(url, name, toWindowFeatures(mutFeatures));
 
+    // Interval id of the popup window closed checker
+    let closedChecker: number | undefined;
+
     // Did the popup window get created?
     if (win) {
       win.document.title = title;
@@ -249,12 +261,19 @@ const NewImprovedWindow = (props: IProps) => {
         setTimeout(() => cloneStyles(document, win.document), 0);
       }
 
-      // Add beforeunload event listener
-      win.addEventListener("beforeunload", () => handleBeforeunload());
+      // Watch for the popup window being closed.
+      // A beforeunload listener can't be used for this: beforeunload also fires when the popup navigates
+      // (e.g. follows a redirect) and the listener is lost once the popup has navigated to a new document.
+      closedChecker = window.setInterval(() => {
+        if (win.closed) {
+          window.clearInterval(closedChecker);
+          fireOnUnload();
+        }
+      }, CLOSED_CHECK_INTERVAL);
 
       // If the parent window closes and closeWithParent is true then close the new window as well.
       if (closeWithParent) {
-        window.addEventListener("unload", () => handleClose());
+        window.addEventListener("unload", handleClose);
       }
 
       // Add the div container element to the popup window
@@ -274,17 +293,16 @@ const NewImprovedWindow = (props: IProps) => {
 
     // Clean up
     return () => {
-      // Fire props.onUnload()
-      if (onUnload) {
-        onUnload();
-      }
+      window.clearInterval(closedChecker);
 
-      // Close the popup window and remove the listeners
+      // Fire props.onUnload() unless it already fired because the popup window was closed
+      fireOnUnload();
+
+      // Close the popup window and remove the listener
       if (win) {
-        win.removeEventListener("beforeunload", handleBeforeunload);
         win.close();
         if (closeWithParent) {
-          window.removeEventListener("unload", () => handleClose);
+          window.removeEventListener("unload", handleClose);
         }
       }
     };
