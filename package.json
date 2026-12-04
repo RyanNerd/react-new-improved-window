@@ -20,7 +20,8 @@
   "types": "./lib/esm/index.d.ts",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "build": "tsc",
+    "build": "tsc && tsc --module commonjs --outDir lib/cjs --declaration false",
+    "prepublishOnly": "npm run build",
     "lint": "tslint -p tsconfig.json"
   },
   "author": "Ryan Jentzsch",
